@@ -5,6 +5,6 @@ try:
 except PackageNotFoundError:
     __version__ = "0.1.0"
 
-__all__ = ['to_neonsvm']
+__all__ = ['to_neonsvm', 'SklearnSVMModel']
 
-from .convert import to_neonsvm
+from .convert import to_neonsvm, SklearnSVMModel
