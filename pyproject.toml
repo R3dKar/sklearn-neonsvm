@@ -1,0 +1,30 @@
+[project]
+name = "skl2neonsvm"
+version = "0.1.0"
+description = "Convert scikit-learn SVM based models to neonsvm format"
+readme = "README.md"
+authors = [
+    { name = "R3dKar", email = "aazz.140720045@gmail.com" }
+]
+requires-python = ">=3.11"
+dependencies = [
+    "numpy>=2.4.4",
+    "pyyaml>=6.0.3",
+    "scikit-learn>=1.8.0",
+]
+license = "MIT"
+license-files = ["LICENSE"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Operating System :: OS Independent"
+]
+
+[build-system]
+requires = ["uv_build>=0.11.6,<0.12.0"]
+build-backend = "uv_build"
