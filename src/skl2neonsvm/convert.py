@@ -58,25 +58,25 @@ def support_vectors_object(support_vectors: np.ndarray, dual_coefficients: np.nd
     ]
 
 def sanity_check_features(n_features: int) -> np.ndarray:
-    features = np.eye(n_features, dtype=np.float32)
-    random_features = np.random.random((n_features,))
+    features = np.eye(n_features, dtype=np.float64)
+    random_features = np.random.random((1, n_features))
     return np.concat((features, random_features))
 
-def classification_sanity_check_object(model: SklearnSVMModel, features: np.ndarray) -> dict[str, Any]:
+def classification_sanity_check_object(model: SklearnSVMModel, feature: np.ndarray) -> dict[str, Any]:
     check_object = {
-        'features': features.tolist(),
-        'label': model.predict(features.reshape((1, -1))).item()
+        'features': feature.tolist(),
+        'label': model.predict(feature.reshape((1, -1))).item()
     }
 
     if hasattr(model, 'probability') and model.probability:
-        check_object['probabilities'] = model.predict_proba(features.reshape((1, -1)))[0].tolist()
+        check_object['probabilities'] = model.predict_proba(feature.reshape((1, -1)))[0].tolist()
     
     return check_object
 
-def regression_sanity_check_object(model: SklearnSVMModel, features: np.ndarray) -> dict[str, Any]:
+def regression_sanity_check_object(model: SklearnSVMModel, feature: np.ndarray) -> dict[str, Any]:
     return {
-        'features': features.tolist(),
-        'value': model.predict(features.reshape((1, -1))).item()
+        'features': feature.tolist(),
+        'value': model.predict(feature.reshape((1, -1))).item()
     }
 
 def to_neonsvm(model: SklearnSVMModel, **yaml_kwargs: dict[str, Any]) -> str:
@@ -144,7 +144,7 @@ def to_neonsvm(model: SklearnSVMModel, **yaml_kwargs: dict[str, Any]) -> str:
         # sanity checks (will be removed in future)
         n_features = model.support_vectors_.shape[1]
         model_object['svc']['sanity-checks'] = [
-            classification_sanity_check_object(model, sanity_check_features(n_features))
+            classification_sanity_check_object(model, feature) for feature in  sanity_check_features(n_features)
         ]
     
     elif isinstance(model, LinearSVC):
@@ -179,7 +179,7 @@ def to_neonsvm(model: SklearnSVMModel, **yaml_kwargs: dict[str, Any]) -> str:
         # sanity checks (will be removed in future)
         n_features = model.coef_.shape[1]
         model_object['svc']['sanity-checks'] = [
-            classification_sanity_check_object(model, sanity_check_features(n_features))
+            classification_sanity_check_object(model, feature) for feature in sanity_check_features(n_features)
         ]
     
     elif isinstance(model, (SVR, NuSVR, LinearSVR)):
@@ -192,7 +192,7 @@ def to_neonsvm(model: SklearnSVMModel, **yaml_kwargs: dict[str, Any]) -> str:
         # sanity checks (will be removed in future)
         n_features = model.support_vectors_.shape[1]
         model_object['svr']['sanity-checks'] = [
-            regression_sanity_check_object(model, sanity_check_features(n_features))
+            regression_sanity_check_object(model, feature) for feature in sanity_check_features(n_features)
         ]
     
     elif isinstance(model, OneClassSVM):
