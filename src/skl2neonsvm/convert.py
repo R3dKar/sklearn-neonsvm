@@ -1,4 +1,5 @@
 from sklearn.svm import SVC, NuSVC, LinearSVC, SVR, NuSVR, LinearSVR, OneClassSVM
+from sklearn.utils.validation import check_is_fitted
 import numpy as np
 import yaml
 from typing import Any, TypeAlias
@@ -14,24 +15,26 @@ def kernel_object(model: SklearnSVMModel) -> dict[str, Any]:
             'type': 'linear'
         }
 
+    gamma = model._gamma.item() if isinstance(model._gamma, (np.number, np.ndarray)) else model._gamma
+
     match model.kernel:
         case 'poly':
             return {
                 'type': 'polynomial',
-                'degree': model.degree,
                 'bias': model.coef0,
-                'gamma': model._gamma.item()
+                'degree': model.degree,
+                'gamma': gamma
             }
         case 'rbf':
             return {
                 'type': 'rbf',
-                'gamma': model._gamma.item()
+                'gamma': gamma
             }
         case 'sigmoid':
             return {
                 'type': 'sigmoid',
                 'bias': model.coef0,
-                'gamma': model._gamma.item()
+                'gamma': gamma
             }
  
     raise ValueError(f'Kernel type "{model.kernel}" is not supported. Supported ones: "linear", "poly", "rbf", "sigmoid"') 
@@ -83,8 +86,7 @@ def to_neonsvm(model: SklearnSVMModel, **yaml_kwargs: dict[str, Any]) -> str:
     if not isinstance(model, (SVC, NuSVC, LinearSVC, SVR, NuSVR, LinearSVR, OneClassSVM)):
         raise ValueError(f'Unsupported model of type {type(model).__name__}. Supported ones: SVC, NuSVC, LinearSVC, SVR, NuSVR, LinearSVR, OneClassSVM')
 
-    if model.fit_status_ != 0:
-        raise ValueError(f'Model is not fitted')
+    check_is_fitted(model, msg='Model is not fitted')
 
     model_object = {
         'version': '1.0'
@@ -173,7 +175,7 @@ def to_neonsvm(model: SklearnSVMModel, **yaml_kwargs: dict[str, Any]) -> str:
                 model_object['svc'] ['binary-classifiers'].append({
                     'true-label': true_label,
                     'bias': model.intercept_[i].item(),
-                    'support-vectors': support_vectors_object(model.coef_[i], np.array([1.0]))
+                    'support-vectors': support_vectors_object(model.coef_[i].reshape((1, -1)), np.array([1.0]))
                 })
 
         # sanity checks (will be removed in future)
