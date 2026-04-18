@@ -82,7 +82,7 @@ def regression_sanity_check_object(model: SklearnSVMModel, feature: np.ndarray) 
         'value': model.predict(feature.reshape((1, -1))).item()
     }
 
-def to_neonsvm(model: SklearnSVMModel, *, include_checks=False, **yaml_kwargs: dict[str, Any]) -> str:
+def to_neonsvm(model: SklearnSVMModel, *, with_checks=False, **yaml_kwargs: dict[str, Any]) -> str:
     if not isinstance(model, (SVC, NuSVC, LinearSVC, SVR, NuSVR, LinearSVR, OneClassSVM)):
         raise ValueError(f'Unsupported model of type {type(model).__name__}. Supported ones: SVC, NuSVC, LinearSVC, SVR, NuSVR, LinearSVR, OneClassSVM')
 
@@ -144,7 +144,7 @@ def to_neonsvm(model: SklearnSVMModel, *, include_checks=False, **yaml_kwargs: d
             model_object['svc']['binary-classifiers'].append(classifier_object)
 
         # sanity checks (will be removed in future)
-        if include_checks:
+        if with_checks:
             n_features = model.support_vectors_.shape[1]
             model_object['svc']['sanity-checks'] = [
                 classification_sanity_check_object(model, feature) for feature in  sanity_check_features(n_features)
@@ -180,7 +180,7 @@ def to_neonsvm(model: SklearnSVMModel, *, include_checks=False, **yaml_kwargs: d
                 })
 
         # sanity checks (will be removed in future)
-        if include_checks:
+        if with_checks:
             n_features = model.coef_.shape[1]
             model_object['svc']['sanity-checks'] = [
                 classification_sanity_check_object(model, feature) for feature in sanity_check_features(n_features)
@@ -194,7 +194,7 @@ def to_neonsvm(model: SklearnSVMModel, *, include_checks=False, **yaml_kwargs: d
         }
 
         # sanity checks (will be removed in future)
-        if include_checks:
+        if with_checks:
             n_features = model.support_vectors_.shape[1]
             model_object['svr']['sanity-checks'] = [
                 regression_sanity_check_object(model, feature) for feature in sanity_check_features(n_features)
@@ -216,7 +216,7 @@ def to_neonsvm(model: SklearnSVMModel, *, include_checks=False, **yaml_kwargs: d
         }
 
         # sanity checks (will be removed in future)
-        if include_checks:
+        if with_checks:
             n_features = model.support_vectors_.shape[1]
             model_object['svc']['sanity-checks'] = [
                 classification_sanity_check_object(model, feature) for feature in sanity_check_features(n_features)
