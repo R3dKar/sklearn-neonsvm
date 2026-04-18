@@ -169,7 +169,7 @@ def to_neonsvm(model: SklearnSVMModel, *, include_checks=False, **yaml_kwargs: d
                 'false-label': labels[0],
                 'true-label': labels[1],
                 'bias': model.intercept_.item(),
-                'support-vectors': support_vectors_object(model.coef_[0], np.array([1.0]))
+                'support-vectors': support_vectors_object(model.coef_, np.array([1.0]))
             })
         else:
             for i, true_label in enumerate(labels):
