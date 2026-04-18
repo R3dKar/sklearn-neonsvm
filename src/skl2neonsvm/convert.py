@@ -82,7 +82,7 @@ def regression_sanity_check_object(model: SklearnSVMModel, feature: np.ndarray) 
         'value': model.predict(feature.reshape((1, -1))).item()
     }
 
-def to_neonsvm(model: SklearnSVMModel, **yaml_kwargs: dict[str, Any]) -> str:
+def to_neonsvm(model: SklearnSVMModel, *, include_checks=False, **yaml_kwargs: dict[str, Any]) -> str:
     if not isinstance(model, (SVC, NuSVC, LinearSVC, SVR, NuSVR, LinearSVR, OneClassSVM)):
         raise ValueError(f'Unsupported model of type {type(model).__name__}. Supported ones: SVC, NuSVC, LinearSVC, SVR, NuSVR, LinearSVR, OneClassSVM')
 
@@ -144,10 +144,11 @@ def to_neonsvm(model: SklearnSVMModel, **yaml_kwargs: dict[str, Any]) -> str:
             model_object['svc']['binary-classifiers'].append(classifier_object)
 
         # sanity checks (will be removed in future)
-        n_features = model.support_vectors_.shape[1]
-        model_object['svc']['sanity-checks'] = [
-            classification_sanity_check_object(model, feature) for feature in  sanity_check_features(n_features)
-        ]
+        if include_checks:
+            n_features = model.support_vectors_.shape[1]
+            model_object['svc']['sanity-checks'] = [
+                classification_sanity_check_object(model, feature) for feature in  sanity_check_features(n_features)
+            ]
     
     elif isinstance(model, LinearSVC):
         if model.multi_class != 'ovr':
@@ -179,10 +180,11 @@ def to_neonsvm(model: SklearnSVMModel, **yaml_kwargs: dict[str, Any]) -> str:
                 })
 
         # sanity checks (will be removed in future)
-        n_features = model.coef_.shape[1]
-        model_object['svc']['sanity-checks'] = [
-            classification_sanity_check_object(model, feature) for feature in sanity_check_features(n_features)
-        ]
+        if include_checks:
+            n_features = model.coef_.shape[1]
+            model_object['svc']['sanity-checks'] = [
+                classification_sanity_check_object(model, feature) for feature in sanity_check_features(n_features)
+            ]
     
     elif isinstance(model, (SVR, NuSVR, LinearSVR)):
         model_object['svr'] = {
@@ -192,10 +194,11 @@ def to_neonsvm(model: SklearnSVMModel, **yaml_kwargs: dict[str, Any]) -> str:
         }
 
         # sanity checks (will be removed in future)
-        n_features = model.support_vectors_.shape[1]
-        model_object['svr']['sanity-checks'] = [
-            regression_sanity_check_object(model, feature) for feature in sanity_check_features(n_features)
-        ]
+        if include_checks:
+            n_features = model.support_vectors_.shape[1]
+            model_object['svr']['sanity-checks'] = [
+                regression_sanity_check_object(model, feature) for feature in sanity_check_features(n_features)
+            ]
     
     elif isinstance(model, OneClassSVM):
         model_object['svc'] = {
@@ -213,10 +216,11 @@ def to_neonsvm(model: SklearnSVMModel, **yaml_kwargs: dict[str, Any]) -> str:
         }
 
         # sanity checks (will be removed in future)
-        n_features = model.support_vectors_.shape[1]
-        model_object['svc']['sanity-checks'] = [
-            classification_sanity_check_object(model, feature) for feature in sanity_check_features(n_features)
-        ]
+        if include_checks:
+            n_features = model.support_vectors_.shape[1]
+            model_object['svc']['sanity-checks'] = [
+                classification_sanity_check_object(model, feature) for feature in sanity_check_features(n_features)
+            ]
     
     yaml_kwargs = {
         'default_flow_style': None,
