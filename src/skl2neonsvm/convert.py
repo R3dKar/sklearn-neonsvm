@@ -60,7 +60,7 @@ def support_vectors_object(support_vectors: np.ndarray, dual_coefficients: np.nd
         for support_vector, coefficient in zip(support_vectors, dual_coefficients)
     ]
 
-def check_features(n_features: int) -> np.ndarray:
+def features_for_check(n_features: int) -> np.ndarray:
     features = np.eye(n_features, dtype=np.float64)
     random_features = np.random.random((1, n_features))
     return np.concat((features, random_features))
@@ -143,11 +143,11 @@ def to_neonsvm(model: SklearnSVMModel, *, with_checks=False, **yaml_kwargs: dict
             
             model_object['svc']['binary-classifiers'].append(classifier_object)
 
-        # checks (will be removed in future)
+        # checks
         if with_checks:
             n_features = model.support_vectors_.shape[1]
             model_object['svc']['checks'] = [
-                classification_check_object(model, feature) for feature in  check_features(n_features)
+                classification_check_object(model, feature) for feature in  features_for_check(n_features)
             ]
     
     elif isinstance(model, LinearSVC):
@@ -179,11 +179,11 @@ def to_neonsvm(model: SklearnSVMModel, *, with_checks=False, **yaml_kwargs: dict
                     'support-vectors': support_vectors_object(model.coef_[i].reshape((1, -1)), np.array([1.0]))
                 })
 
-        # sanity checks (will be removed in future)
+        # checks
         if with_checks:
             n_features = model.coef_.shape[1]
             model_object['svc']['checks'] = [
-                classification_check_object(model, feature) for feature in check_features(n_features)
+                classification_check_object(model, feature) for feature in features_for_check(n_features)
             ]
     
     elif isinstance(model, (SVR, NuSVR, LinearSVR)):
@@ -193,11 +193,11 @@ def to_neonsvm(model: SklearnSVMModel, *, with_checks=False, **yaml_kwargs: dict
             'support-vectors': support_vectors_object(model.support_vectors_, model.dual_coef_[0])
         }
 
-        # checks (will be removed in future)
+        # checks
         if with_checks:
             n_features = model.support_vectors_.shape[1]
             model_object['svr']['checks'] = [
-                regression_check_object(model, feature) for feature in check_features(n_features)
+                regression_check_object(model, feature) for feature in features_for_check(n_features)
             ]
     
     elif isinstance(model, OneClassSVM):
@@ -215,11 +215,11 @@ def to_neonsvm(model: SklearnSVMModel, *, with_checks=False, **yaml_kwargs: dict
             ]
         }
 
-        # checks (will be removed in future)
+        # checks
         if with_checks:
             n_features = model.support_vectors_.shape[1]
             model_object['svc']['checks'] = [
-                classification_check_object(model, feature) for feature in check_features(n_features)
+                classification_check_object(model, feature) for feature in features_for_check(n_features)
             ]
     
     yaml_kwargs = {
