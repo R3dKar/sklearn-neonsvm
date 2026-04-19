@@ -60,12 +60,12 @@ def support_vectors_object(support_vectors: np.ndarray, dual_coefficients: np.nd
         for support_vector, coefficient in zip(support_vectors, dual_coefficients)
     ]
 
-def sanity_check_features(n_features: int) -> np.ndarray:
+def check_features(n_features: int) -> np.ndarray:
     features = np.eye(n_features, dtype=np.float64)
     random_features = np.random.random((1, n_features))
     return np.concat((features, random_features))
 
-def classification_sanity_check_object(model: SklearnSVMModel, feature: np.ndarray) -> dict[str, Any]:
+def classification_check_object(model: SklearnSVMModel, feature: np.ndarray) -> dict[str, Any]:
     check_object = {
         'features': feature.tolist(),
         'label': model.predict(feature.reshape((1, -1))).item()
@@ -76,7 +76,7 @@ def classification_sanity_check_object(model: SklearnSVMModel, feature: np.ndarr
     
     return check_object
 
-def regression_sanity_check_object(model: SklearnSVMModel, feature: np.ndarray) -> dict[str, Any]:
+def regression_check_object(model: SklearnSVMModel, feature: np.ndarray) -> dict[str, Any]:
     return {
         'features': feature.tolist(),
         'value': model.predict(feature.reshape((1, -1))).item()
@@ -110,29 +110,29 @@ def to_neonsvm(model: SklearnSVMModel, *, with_checks=False, **yaml_kwargs: dict
         j_coeff = 0
         k_coeff = 1
         support_vectors_start_index = np.cumsum(np.concat(([0], model.n_support_)))[:-1]
-        for i, ((j, false_label), (k, true_label)) in enumerate(combinations(enumerate(labels), 2)):
+        for i, ((j, true_label), (k, false_label)) in enumerate(combinations(enumerate(labels), 2)):
             # "hard to grasp" dual coefficients layout traversal
             if j_coeff >= len(labels) - 1 or k_coeff >= len(labels):
                 j_coeff = j
                 k_coeff = j_coeff + 1
 
             start_index = support_vectors_start_index[j]
-            false_label_support_vectors = model.support_vectors_[start_index:start_index + model.n_support_[j]]
-            false_label_coefficients = model.dual_coef_[j_coeff, start_index:start_index + model.n_support_[j]]
+            true_label_support_vectors = model.support_vectors_[start_index:start_index + model.n_support_[j]]
+            true_label_coefficients = model.dual_coef_[j_coeff, start_index:start_index + model.n_support_[j]]
 
             start_index = support_vectors_start_index[k]
-            true_label_support_vectors = model.support_vectors_[start_index:start_index + model.n_support_[k]]
+            false_label_support_vectors = model.support_vectors_[start_index:start_index + model.n_support_[k]]
             start_index = support_vectors_start_index[k_coeff]
-            true_label_coefficients = model.dual_coef_[j, start_index:start_index + model.n_support_[k_coeff]]
+            false_label_coefficients = model.dual_coef_[j, start_index:start_index + model.n_support_[k_coeff]]
 
             j_coeff += 1
             k_coeff += 1
 
             classifier_object = {
-                'false-label': false_label,
                 'true-label': true_label,
+                'false-label': false_label,
                 'bias': model.intercept_[i].item(),
-                'support-vectors': support_vectors_object(np.concat((false_label_support_vectors, true_label_support_vectors)), np.concat((false_label_coefficients, true_label_coefficients))) 
+                'support-vectors': support_vectors_object(np.concat((true_label_support_vectors, false_label_support_vectors)), np.concat((true_label_coefficients, false_label_coefficients))) 
             }
 
             if model.probability:
@@ -143,11 +143,11 @@ def to_neonsvm(model: SklearnSVMModel, *, with_checks=False, **yaml_kwargs: dict
             
             model_object['svc']['binary-classifiers'].append(classifier_object)
 
-        # sanity checks (will be removed in future)
+        # checks (will be removed in future)
         if with_checks:
             n_features = model.support_vectors_.shape[1]
-            model_object['svc']['sanity-checks'] = [
-                classification_sanity_check_object(model, feature) for feature in  sanity_check_features(n_features)
+            model_object['svc']['checks'] = [
+                classification_check_object(model, feature) for feature in  check_features(n_features)
             ]
     
     elif isinstance(model, LinearSVC):
@@ -182,8 +182,8 @@ def to_neonsvm(model: SklearnSVMModel, *, with_checks=False, **yaml_kwargs: dict
         # sanity checks (will be removed in future)
         if with_checks:
             n_features = model.coef_.shape[1]
-            model_object['svc']['sanity-checks'] = [
-                classification_sanity_check_object(model, feature) for feature in sanity_check_features(n_features)
+            model_object['svc']['checks'] = [
+                classification_check_object(model, feature) for feature in check_features(n_features)
             ]
     
     elif isinstance(model, (SVR, NuSVR, LinearSVR)):
@@ -193,11 +193,11 @@ def to_neonsvm(model: SklearnSVMModel, *, with_checks=False, **yaml_kwargs: dict
             'support-vectors': support_vectors_object(model.support_vectors_, model.dual_coef_[0])
         }
 
-        # sanity checks (will be removed in future)
+        # checks (will be removed in future)
         if with_checks:
             n_features = model.support_vectors_.shape[1]
-            model_object['svr']['sanity-checks'] = [
-                regression_sanity_check_object(model, feature) for feature in sanity_check_features(n_features)
+            model_object['svr']['checks'] = [
+                regression_check_object(model, feature) for feature in check_features(n_features)
             ]
     
     elif isinstance(model, OneClassSVM):
@@ -215,11 +215,11 @@ def to_neonsvm(model: SklearnSVMModel, *, with_checks=False, **yaml_kwargs: dict
             ]
         }
 
-        # sanity checks (will be removed in future)
+        # checks (will be removed in future)
         if with_checks:
             n_features = model.support_vectors_.shape[1]
-            model_object['svc']['sanity-checks'] = [
-                classification_sanity_check_object(model, feature) for feature in sanity_check_features(n_features)
+            model_object['svc']['checks'] = [
+                classification_check_object(model, feature) for feature in check_features(n_features)
             ]
     
     yaml_kwargs = {
