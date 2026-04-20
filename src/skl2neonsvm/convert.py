@@ -8,8 +8,31 @@ from itertools import combinations
 __all__ = ['to_neonsvm', 'SklearnSVMModel']
 
 SklearnSVMModel: TypeAlias = SVC | NuSVC | LinearSVC | SVR | NuSVR | LinearSVR | OneClassSVM
+"""
+Union type of supported SVM based sklearn model classes.
+"""
 
 def kernel_object(model: SklearnSVMModel) -> dict[str, Any]:
+    """
+    Creates object that represents kernel type and its parameters.
+    This object is used for dumping data into YAML.
+
+    Parameters
+    ----------
+    model : SklearnSVMModel
+        Model whose kernel data is used.
+
+    Returns
+    -------
+    object : dict[str, Any]
+        Kernel object.
+
+    Raises
+    ------
+    ValueError
+        If kernel type is not supported.
+    """
+
     if isinstance(model, (LinearSVC, LinearSVR)) or model.kernel == 'linear':
         return {
             'type': 'linear'
@@ -40,6 +63,24 @@ def kernel_object(model: SklearnSVMModel) -> dict[str, Any]:
     raise ValueError(f'Kernel type "{model.kernel}" is not supported. Supported ones: "linear", "poly", "rbf", "sigmoid"') 
 
 def optimize_support_vectors(support_vectors: np.ndarray, dual_coefficients: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """
+    Omptimizes support vectors and their coefficients. 
+    
+    Sums coefficients of equal support vectors and discards support vectors with zero coefficient.
+
+    Parameters
+    ----------
+    support_vectors : np.ndarray of shape (n_vectors, n_features)
+        Matrix of support vectors to be optimized.
+    dual_coefficients : np.ndarray of shape (n_vectors,)
+        Coefficients that correspond to support vectors.
+
+    Returns
+    -------
+    (optimized_vectors, optimized_coefficients) : tuple[np.ndarray, np.ndarray]
+        Optimized support vectors and their corresponding optimized coefficients.
+    """
+
     unique_vectors, inverse_indexes = np.unique(support_vectors, axis=0, return_inverse=True)
     compressed_coefficients = np.zeros(unique_vectors.shape[0], dtype=dual_coefficients.dtype)
     np.add.at(compressed_coefficients, inverse_indexes, dual_coefficients)
@@ -48,6 +89,23 @@ def optimize_support_vectors(support_vectors: np.ndarray, dual_coefficients: np.
     return unique_vectors[meaningful_coefficients], compressed_coefficients[meaningful_coefficients]
 
 def support_vectors_object(support_vectors: np.ndarray, dual_coefficients: np.ndarray) -> list[dict[str, Any]]:
+    """
+    Creates object that represents list of support vectors with corresponding coefficients.
+    This object is used for dumping data into YAML.
+
+    Parameters
+    ----------
+    support_vectors : np.ndarray of shape (n_vectors, n_features)
+        Matrix of support vectors.
+    dual_coefficients : np.ndarray of shape (n_vectors,)
+        Vector of coefficient that correspond to support vectors.
+
+    Returns
+    -------
+    object : list[dict[str, Any]]
+        Support vectors object.
+    """
+
     support_vectors, dual_coefficients = optimize_support_vectors(support_vectors, dual_coefficients)
 
     return [
@@ -61,11 +119,43 @@ def support_vectors_object(support_vectors: np.ndarray, dual_coefficients: np.nd
     ]
 
 def features_for_check(n_features: int) -> np.ndarray:
+    """
+    Creates features matrix for additional model checks.
+
+    Parameters
+    ----------
+    n_features : int
+        Number of scalars in feature vector.
+
+    Returns
+    -------
+    features : np.ndarray of shape (n_vectors, n_features)
+        Features matrix.
+    """
+
     features = np.eye(n_features, dtype=np.float64)
     random_features = np.random.random((1, n_features))
     return np.concat((features, random_features))
 
 def classification_check_object(model: SklearnSVMModel, feature: np.ndarray) -> dict[str, Any]:
+    """
+    Creates check object for a classification model from a single feature vector.
+    The object consists of input features and outputs of the model including 
+    probability if possible. This object is used for dumping data into YAML.
+
+    Parameters
+    ----------
+    model : SklearnSVMModel
+        Model used for predictions.
+    feature : np.ndarray of shape (n_features,)
+        Feature vector used for predictions.
+
+    Returns
+    -------
+    object : dict[str, Any]
+        Check object.
+    """
+
     check_object = {
         'features': feature.tolist(),
         'label': model.predict(feature.reshape((1, -1))).item()
@@ -77,14 +167,69 @@ def classification_check_object(model: SklearnSVMModel, feature: np.ndarray) -> 
     return check_object
 
 def regression_check_object(model: SklearnSVMModel, feature: np.ndarray) -> dict[str, Any]:
+    """
+    Creates check object for a regression model from a single feature vector.
+    The object consisits of input features and output value of the model.
+    This object is used for dumping data into YAML.
+
+    Parameters
+    ----------
+    model : SklearnSVMModel
+        Model used for predictions.
+    feature : np.ndarray of shape (n_features,)
+        Feature vector used for predictions.
+
+    Returns
+    -------
+    object : dict[str, Any]
+        Check object.
+    """
+
     return {
         'features': feature.tolist(),
         'value': model.predict(feature.reshape((1, -1))).item()
     }
 
-def to_neonsvm(model: SklearnSVMModel, *, with_checks=False, **yaml_kwargs: dict[str, Any]) -> str:
+def to_neonsvm(model: SklearnSVMModel, *, with_checks=False, **yaml_kwargs) -> str:
+    """
+    Converts sklearn SVM model to neonsvm YAML format.
+
+    Parameters
+    ----------
+    model : SklearnSVMModel
+        Model to convert.
+    
+    with_checks : bool, optional
+        Include additional info with inputs and output values of the model.
+        These checks can be used for additional model sanity check when importing.
+        Defaults to False.
+    
+    yaml_kwargs : kwargs 
+        Arguments to pass to `yaml.dump` function along with some defaults.
+
+    Raises
+    ------
+    TypeError
+        If the model is not of type `SVC`, `NuSVC`, `LinearSVC`, `SVR`, `NuSVR`, 
+        `LinearSVR` or `OneClassSVM`.
+    
+    NotFittedError
+        If the model is not fitted.
+
+    ValueError
+        If the model's parameter `break_ties` is `true`.
+    
+    ValueError 
+        If the model's parameter `multi_class` is `"crammer_singer"`.
+
+    Returns
+    -------
+    yaml_data : str 
+        Model data in neonsvm YAML format.
+    """
+
     if not isinstance(model, (SVC, NuSVC, LinearSVC, SVR, NuSVR, LinearSVR, OneClassSVM)):
-        raise ValueError(f'Unsupported model of type {type(model).__name__}. Supported ones: SVC, NuSVC, LinearSVC, SVR, NuSVR, LinearSVR, OneClassSVM')
+        raise TypeError(f'Unsupported model of type {type(model).__name__}. Supported ones: SVC, NuSVC, LinearSVC, SVR, NuSVR, LinearSVR, OneClassSVM')
 
     check_is_fitted(model, msg='Model is not fitted')
 
@@ -151,7 +296,7 @@ def to_neonsvm(model: SklearnSVMModel, *, with_checks=False, **yaml_kwargs: dict
             ]
     
     elif isinstance(model, LinearSVC):
-        if model.multi_class != 'ovr':
+        if model.multi_class == 'crammer_singer':
             raise ValueError(f'{type(model).__name__} models with parameter multi_class="{model.multi_class}" are not supported')
 
         labels = model.classes_.tolist()
