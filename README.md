@@ -1,7 +1,7 @@
 # skl2neonsvm
 
-[![PyPI - Version](https://img.shields.io/pypi/v/skl2neonsvm)](https://pypi.org/project/skl2neonsvm)
-[![PyPI - Python Version](https://img.shields.io/pypi/pyversions/skl2neonsvm)](https://pypi.org/project/skl2neonsvm)
+[![PyPI - Version](https://img.shields.io/pypi/v/skl2neonsvm.svg)](https://pypi.org/project/skl2neonsvm)
+[![PyPI - Python Version](https://img.shields.io/pypi/pyversions/skl2neonsvm.svg)](https://pypi.org/project/skl2neonsvm)
 
 Library for converting [scikit-learn](https://scikit-learn.org/stable) SVM-based classification and regression models to neonsvm YAML format for optimized inference on ARM devices using C++ library [neonsvm](https://github.com/R3dKar/neonsvm).
 
