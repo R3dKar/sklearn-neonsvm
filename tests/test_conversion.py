@@ -16,7 +16,7 @@ def classification_dataset(request):
         'multiclass': 5,
     }.get(request.param)
 
-    return make_classification(n_samples=2001, n_features=41, n_informative=5, n_classes=n_classes)
+    return make_classification(n_samples=2001, n_features=41, n_informative=5, n_classes=n_classes, random_state=42)
 
 @pytest.fixture
 def regression_dataset():
