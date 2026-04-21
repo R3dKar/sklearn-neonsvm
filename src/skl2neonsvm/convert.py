@@ -158,11 +158,11 @@ def classification_check_object(model: SklearnSVMModel, feature: np.ndarray) -> 
 
     check_object = {
         'features': feature.tolist(),
-        'label': model.predict(feature.reshape((1, -1))).item()
+        'label': model.predict(feature.reshape(1, -1)).item()
     }
 
     if hasattr(model, 'probability') and model.probability:
-        check_object['probabilities'] = model.predict_proba(feature.reshape((1, -1)))[0].tolist()
+        check_object['probabilities'] = model.predict_proba(feature.reshape(1, -1))[0].tolist()
     
     return check_object
 
@@ -187,7 +187,7 @@ def regression_check_object(model: SklearnSVMModel, feature: np.ndarray) -> dict
 
     return {
         'features': feature.tolist(),
-        'value': model.predict(feature.reshape((1, -1))).item()
+        'value': model.predict(feature.reshape(1, -1)).item()
     }
 
 def to_neonsvm(model: SklearnSVMModel, *, with_checks=False, **yaml_kwargs) -> str:
@@ -321,7 +321,7 @@ def to_neonsvm(model: SklearnSVMModel, *, with_checks=False, **yaml_kwargs) -> s
                 model_object['svc'] ['binary-classifiers'].append({
                     'true-label': true_label,
                     'bias': model.intercept_[i].item(),
-                    'support-vectors': support_vectors_object(model.coef_[i].reshape((1, -1)), np.array([1.0]))
+                    'support-vectors': support_vectors_object(model.coef_[i].reshape(1, -1), np.array([1.0]))
                 })
 
         # checks
@@ -331,7 +331,7 @@ def to_neonsvm(model: SklearnSVMModel, *, with_checks=False, **yaml_kwargs) -> s
                 classification_check_object(model, feature) for feature in features_for_check(n_features)
             ]
     
-    elif isinstance(model, (SVR, NuSVR, LinearSVR)):
+    elif isinstance(model, (SVR, NuSVR)):
         model_object['svr'] = {
             'kernel': kernel_object(model),
             'bias': model.intercept_.item(),
@@ -341,6 +341,19 @@ def to_neonsvm(model: SklearnSVMModel, *, with_checks=False, **yaml_kwargs) -> s
         # checks
         if with_checks:
             n_features = model.support_vectors_.shape[1]
+            model_object['svr']['checks'] = [
+                regression_check_object(model, feature) for feature in features_for_check(n_features)
+            ]
+    
+    elif isinstance(model, LinearSVR):
+        model_object['svr'] = {
+            'kernel': kernel_object(model),
+            'bias': model.intercept_.item(),
+            'support-vectors': support_vectors_object(model.coef_.reshape(1, -1), np.array([1.0]))
+        }
+
+        if with_checks:
+            n_features = model.coef_.shape[0]
             model_object['svr']['checks'] = [
                 regression_check_object(model, feature) for feature in features_for_check(n_features)
             ]
