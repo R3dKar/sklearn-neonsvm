@@ -12,3 +12,6 @@ wheels/
 
 # IDE stuff
 .vscode/
+
+# Tokens etc.
+*.env

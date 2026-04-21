@@ -33,3 +33,6 @@ build-backend = "uv_build"
 dev = [
     "pytest>=9.0.3",
 ]
+
+[project.urls]
+source = "https://github.com/R3dKar/sklearn-neonsvm"
